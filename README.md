@@ -1,64 +1,54 @@
-# Automating NGINX Deployment on Azure Linux Virtual Machines with Cloud-Init
+# Installing NGINX on an Azure Linux Virtual Machine with Cloud-Init
 
-Comprehensive laboratory infrastructure deployment demonstrating automated package upgrades and NGINX web server installation on an Ubuntu Linux virtual machine during initial provisioning using cloud-init custom data.
+## Objective
 
----
+Deploy an Ubuntu virtual machine in East US with cloud-init custom data that upgrades packages and installs NGINX on first boot, then validate the installation over SSH.
 
-## 1. Architecture & Provisioned Resources
+## Resources Created
 
-### Core Infrastructure Topology
+- Virtual machine `VM-Init`, Standard_B2s, Ubuntu 24.04 LTS, East US
+- Virtual network `vnet-eastus-1`, `172.16.0.0/16`, with subnet `snet-eastus-1`, `172.16.0.0/24`
+- Public IP address `VM-Init-ip`, static Standard IPv4, `20.102.67.212`
+- Network security group `VM-Init-nsg`
+- Network interface `vm-init220`, private IP address `172.16.0.4`
+- OS disk, 30 GB, Standard SSD LRS
+- ARM template `template.json` at the repository root
 
-| Resource Type | Resource Name | Specification / Tier | Region / Location |
-| :--- | :--- | :--- | :--- |
-| **Virtual Machine** | `VM-Init` | Standard_B2s, Ubuntu 24.04 LTS (x64 Gen1) | East US |
-| **Virtual Network** | `vnet-eastus-1` | `172.16.0.0/16` (`snet-eastus-1`: `172.16.0.0/24`) | East US |
-| **Public IP Address** | `VM-Init-ip` | Static Standard IPv4 (`20.102.67.212`) | East US |
-| **Network Security Group** | `VM-Init-nsg` | Associated with `vm-init220` NIC | East US |
-| **Network Interface** | `vm-init220` | Dynamic Private IP (`172.16.0.4`) | East US |
-| **OS Disk** | `VM-Init_OsDisk_1...` | 30 GB, Standard SSD LRS | East US |
+## Implementation
 
----
+### 1. Configure cloud-init custom data
 
-### Provisioned Environment Validation
+Entered cloud-config custom data in the Advanced settings during virtual machine creation to upgrade packages and install the `nginx` package on first boot.
 
-![Resource Group Inventory](images/resources.png)
+![Cloud-init custom data](images/01-cloud-init-custom-data.png)
 
-*Resource group overview confirming successful provisioning of the virtual machine, public IP address, network security group, network interface, OS disk, and virtual network.*
+### 2. Review the deployed resources
 
----
+Reviewed the resource group to confirm `VM-Init`, `VM-Init-ip`, `VM-Init-nsg`, `vm-init220`, the OS disk, and `vnet-eastus-1` in East US.
 
-![Ubuntu Virtual Machine Overview](images/vm.png)
+![Resource group resources](images/02-resource-group-resources.png)
 
-*Virtual machine overview pane showing VM-Init running Ubuntu 24.04 LTS with primary public IP address 20.102.67.212.*
+### 3. Inspect the virtual machine
 
----
+Confirmed `VM-Init` was running Ubuntu 24.04 LTS with public IP address `20.102.67.212`.
 
-## 2. Step-by-Step Implementation
+![Virtual machine overview](images/03-virtual-machine-overview.png)
 
-### Step 1: Configure Cloud-Init Script in Custom Data
+### 4. Connect over SSH
 
-Passed the cloud-config directive into the Advanced VM deployment configuration to automatically update existing packages and install the NGINX web server upon first boot.
+Connected to `VM-Init` over SSH at its public IP address and reached the Ubuntu 24.04.5 LTS shell prompt.
 
-![Custom Data Cloud-Init Script](images/custom-data-script.png)
+![Connect via SSH](images/04-connect-via-ssh.png)
 
-*Custom data field specifying package upgrade and NGINX installation directive via cloud-config.*
+## Validation
 
----
+Ran `nginx -v` in the SSH session, which returned `nginx version: nginx/1.24.0 (Ubuntu)`, confirming cloud-init installed NGINX during provisioning.
 
-### Step 2: Establish SSH Session to Provisioned Virtual Machine
+![Verify NGINX version](images/05-verify-nginx-version.png)
 
-Connected to `VM-Init` via SSH using the assigned public IP address (`20.102.67.212`) to verify initial environment availability.
+## Key Learnings
 
-![Connect SSH](images/connect-ssh.png)
-
-*SSH connection terminal output confirming successful authentication to VM-Init running Ubuntu 24.04.5 LTS.*
-
----
-
-### Step 3: Verify Automated NGINX Web Server Installation
-
-Executed the `nginx -v` command within the SSH session to confirm that cloud-init successfully installed NGINX during the virtual machine initialization process.
-
-![Verify NGINX Installation](images/verify-nginx.png)
-
-*Terminal output showing installed NGINX version 1.24.0 on the provisioned Ubuntu virtual machine.*
+- Cloud-init custom data during virtual machine provisioning
+- Automated package upgrade and NGINX installation on first boot
+- SSH access to an Azure Linux virtual machine
+- Validating an installed package version from the shell
